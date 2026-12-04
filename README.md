@@ -1,6 +1,10 @@
 # Heretic Qwen Abliterated 7B — Local Memory-Enabled CLI AI
 
-A lightweight, **zero-dependency** (Python 3.10+ stdlib) local command-line AI assistant designed for **Heretic-processed Qwen 2.5 Coder 7B** (and any compatible local GGUF model), running 100% offline via native `llama.cpp` (`llama-server` on `127.0.0.1`).
+![Heretic Qwen 7B Local CLI AI](assets/heretic-qwen-linkedin-launch.jpg)
+
+A lightweight, **zero-dependency** (Python 3.10+ stdlib) local command-line AI assistant powered by **Heretic-processed Qwen 2.5 Coder 7B (`Q4_K_M`, 4.36 GiB)** running 100% offline via native `llama.cpp` (`llama-server` on `127.0.0.1`).
+
+> **Clean Base Model Guarantee:** The published `qwen25-coder-7b-heretic-q4_k_m.gguf` release weights are the **clean base Heretic MPOA abliterated Qwen 2.5 Coder 7B** model — containing **zero proprietary or private knowledge**. Your local Obsidian vault and DejaVu memories start completely empty and belong 100% to you.
 
 Built for CPU-only laptops and workstations where low RAM, fast startup, KV prefix caching, persistent memory, and strict security boundaries matter.
 
@@ -20,14 +24,18 @@ Built for CPU-only laptops and workstations where low RAM, fast startup, KV pref
 
 ## Quick Start
 
-### 1. Install the CLI & Vault Scaffold
+### 1. Install the CLI, Vault Scaffold & Download Clean Base Model (One Command)
 
 ```bash
 git clone https://github.com/Dexmond-Technologies/heretic-qwen-abliterated-7b.git
 cd heretic-qwen-abliterated-7b
 chmod +x install.sh
-./install.sh
+./install.sh --download-model
 ```
+
+`--download-model` automatically downloads the 3 SHA-256-verified release chunks of `qwen25-coder-7b-heretic-q4_k_m.gguf` (`4.36 GiB`, SHA-256 `61045ad95e885e2a66ef2b7114971eb6e1174c2eb4edff19341e5ce9641939b4`) from GitHub Releases, reassembles the clean base GGUF, verifies its checksum, and removes the temporary chunks.
+
+*(Or run `./install.sh` without `--download-model` if you want to bring your own GGUF or run `tools/download_model.sh` later.)*
 
 Ensure `~/.local/bin` is on your `PATH`.
 
@@ -42,11 +50,18 @@ cmake --build build --target llama-quantize llama-server -j"$(nproc)"
 
 *(Alternatively, if `llama-server` is already installed on your `PATH`, `heretic` detects it automatically.)*
 
-### 3. Prepare Your Heretic Qwen 2.5 Coder 7B GGUF Model
+### 3. Verify & Launch
 
-*(Model weights are not committed to Git due to file size — ~4.4 GiB for `Q4_K_M`.)*
+```bash
+heretic qwen --diagnostics
+heretic qwen
+```
 
-If you ran a Heretic MPOA LoRA experiment and have a base HF safetensors directory plus a Heretic PEFT adapter directory:
+---
+
+## Reproducing the Heretic LoRA → GGUF Build From Scratch (Optional)
+
+If you want to merge your own Heretic PEFT LoRA adapter (`adapter_model.safetensors`) into a sharded Hugging Face safetensors base model without needing a workstation GPU:
 
 ```bash
 # 1. Merge Heretic LoRA adapter into base safetensors (low RAM, shard-by-shard)
@@ -69,15 +84,6 @@ python3 ~/.local/share/heretic-assistant/runtime/llama.cpp/convert_hf_to_gguf.py
 
 # 4. Clean up temporary files
 rm -rf /tmp/heretic-qwen-merged-hf /tmp/heretic-qwen-f16.gguf
-```
-
-Or drop any compatible `Q4_K_M` GGUF at `~/.local/share/heretic-assistant/models/qwen25-coder-7b-heretic-q4_k_m.gguf` and update `~/.local/share/heretic-assistant/config/models.json`.
-
-### 4. Verify & Launch
-
-```bash
-heretic qwen --diagnostics
-heretic qwen
 ```
 
 ---

@@ -8,6 +8,18 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_HOME="${HERETIC_ASSISTANT_HOME:-$HOME/.local/share/heretic-assistant}"
 BIN_DIR="${HOME}/.local/bin"
 VAULT_DIR="${HERETIC_VAULT_DIR:-$HOME/Documents/Heretic-Qwen-Vault}"
+DOWNLOAD_MODEL=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --download-model) DOWNLOAD_MODEL=1 ;;
+    -h|--help)
+      echo "Usage: ./install.sh [--download-model]"
+      echo "  --download-model   Also download & SHA-256 verify the 4.36 GiB clean base Q4_K_M GGUF from GitHub Releases."
+      exit 0
+      ;;
+  esac
+done
 
 echo "Installing Heretic Qwen Local AI Assistant..."
 echo "  App Home:  $APP_HOME"
@@ -20,7 +32,8 @@ mkdir -p "$VAULT_DIR"/{.obsidian,00-Identity,01-Operator,02-Knowledge,03-Decisio
 cp -r "$REPO_DIR/heretic_core/." "$APP_HOME/heretic_core/"
 cp "$REPO_DIR/heretic_cli.py" "$APP_HOME/heretic_cli.py"
 cp "$REPO_DIR/tools/merge_heretic_lora.py" "$APP_HOME/tools/merge_heretic_lora.py"
-chmod +x "$APP_HOME/heretic_cli.py" "$APP_HOME/tools/merge_heretic_lora.py"
+cp "$REPO_DIR/tools/download_model.sh" "$APP_HOME/tools/download_model.sh"
+chmod +x "$APP_HOME/heretic_cli.py" "$APP_HOME/tools/merge_heretic_lora.py" "$APP_HOME/tools/download_model.sh"
 
 # Non-destructive config initialization
 if [ ! -f "$APP_HOME/config/models.json" ]; then
@@ -76,12 +89,19 @@ exec python3 "$APP_HOME/heretic_cli.py" "\$@"
 EOF
 chmod +x "$BIN_DIR/heretic"
 
+if [ "$DOWNLOAD_MODEL" -eq 1 ]; then
+  echo ""
+  "$APP_HOME/tools/download_model.sh"
+fi
+
 echo ""
 echo "Installation complete!"
 echo "Next steps:"
 echo "  1. Ensure $BIN_DIR is in your PATH."
 echo "  2. Build llama.cpp (llama-server) or install it on PATH."
-echo "  3. Place your Heretic Qwen 2.5 Coder 7B GGUF at:"
-echo "     $APP_HOME/models/qwen25-coder-7b-heretic-q4_k_m.gguf"
+if [ "$DOWNLOAD_MODEL" -eq 0 ]; then
+  echo "  3. Download the clean base GGUF weights (4.36 GiB, SHA-256 verified):"
+  echo "     $APP_HOME/tools/download_model.sh"
+fi
 echo "  4. Verify with: heretic qwen --diagnostics"
 echo "  5. Start chatting: heretic qwen"
