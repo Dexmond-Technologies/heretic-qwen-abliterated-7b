@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "llama_server_bin": "~/.local/share/heretic-assistant/runtime/llama.cpp/build/bin/llama-server"
+  },
+  "models": {
+    "qwen": {
+      "id": "qwen25-coder-7b-heretic-mpoa",
+      "display_name": "Qwen 2.5 Coder 7B (Heretic MPOA Abliterated)",
+      "gguf_path": "~/.local/share/heretic-assistant/models/qwen25-coder-7b-heretic-q4_k_m.gguf",
+      "quantization": "Q4_K_M",
+      "heretic_method": "Magnitude-Preserving Orthogonal Ablation (MPOA rank-3 LoRA merged)",
+      "default_threads": 4,
+      "default_ctx_size": 4096,
+      "system_prompt": "You are a helpful coding and technical assistant."
+    }
+  }
+}

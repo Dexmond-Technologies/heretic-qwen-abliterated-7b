@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "assistant_name": "Heretic Qwen",
+  "assistant_id": "heretic-qwen-local-v1",
+  "model_alias": "qwen",
+  "identity_file": "~/.local/share/heretic-assistant/config/identity.md",
+  "obsidian": {
+    "enabled": true,
+    "vault_path": "~/Documents/Heretic-Qwen-Vault",
+    "vault_id": "hereticqwen00001",
+    "obsidian_config_path": "~/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json",
+    "max_retrieved_notes": 2,
+    "max_note_chars": 340,
+    "max_total_chars": 720,
+    "readonly_sources": []
+  },
+  "dejavu": {
+    "enabled": true,
+    "cli_bin": "~/.local/bin/deja",
+    "notes_jsonl": "~/.local/share/deja/notes.jsonl",
+    "project_namespace": "heretic-qwen",
+    "harness": "deja",
+    "cli_timeout_s": 12,
+    "max_retrieved_memories": 4,
+    "max_total_chars": 720,
+    "auto_capture_explicit": true,
+    "auto_save_session_summary": true
+  },
+  "state": {
+    "dir": "~/.local/share/heretic-assistant/state",
+    "sessions_jsonl": "~/.local/share/heretic-assistant/state/sessions.jsonl",
+    "memory_index_json": "~/.local/share/heretic-assistant/state/memory_index.json",
+    "tasks_json": "~/.local/share/heretic-assistant/state/tasks.json"
+  },
+  "context_budget": {
+    "max_ctx_tokens": 4096,
+    "reserve_generation_tokens": 900,
+    "max_history_tokens": 1600,
+    "max_memory_tokens": 200,
+    "max_knowledge_tokens": 240,
+    "max_continuity_tokens": 160
+  },
+  "isolation": {
+    "policy_mode": "isolated-local",
+    "writable_paths": [
+      "~/Documents/Heretic-Qwen-Vault",
+      "~/.local/share/heretic-assistant"
+    ],
+    "readonly_paths": [],
+    "blocked_path_substrings": [
+      "/.git/",
+      "/node_modules/",
+      "/.venv/",
+      "/venv/",
+      "/.ssh/",
+      "/.aws/",
+      "/.gnupg/"
+    ],
+    "blocked_filename_patterns": [
+      ".env",
+      "client_secret",
+      ".pem",
+      ".key",
+      ".jks",
+      "id_rsa",
+      "id_ed25519",
+      "credentials",
+      "secret",
+      "password"
+    ]
+  }
+}

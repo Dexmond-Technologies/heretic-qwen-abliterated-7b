@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.gguf
+*.safetensors
+*.bin
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.env
+.env.*
+state/
+config/models.json
+config/assistant.json
+config/identity.md

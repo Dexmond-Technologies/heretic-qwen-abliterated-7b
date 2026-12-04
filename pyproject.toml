@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heretic-qwen-abliterated-7b"
+version = "1.0.0"
+description = "Local memory-enabled CLI assistant for Heretic-processed Qwen 2.5 Coder 7B with Obsidian vault, DejaVu memory, and native llama.cpp streaming."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+merge = ["torch", "safetensors", "psutil"]
+
+[project.scripts]
+heretic = "heretic_cli:main"
+
+[tool.setuptools]
+py-modules = ["heretic_cli"]
+packages = ["heretic_core"]
