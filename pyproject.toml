@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "heretic-qwen-abliterated-7b"
-version = "1.0.1"
+version = "1.1.0"
 description = "Local memory-enabled CLI assistant for Heretic-processed Qwen 2.5 Coder 7B with Obsidian vault, DejaVu memory, and native llama.cpp streaming."
 readme = "README.md"
 license = {text = "Apache-2.0"}

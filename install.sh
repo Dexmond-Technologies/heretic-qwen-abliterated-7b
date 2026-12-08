@@ -1,25 +1,65 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Installer for Heretic Qwen Abliterated 7B Local CLI Assistant
+# One-line / local installer for Heretic Qwen Abliterated 7B Local CLI Assistant
 # Installs into ~/.local/share/heretic-assistant and ~/.local/bin/heretic (no root needed).
+#
+# Remote 1-line install:
+#   curl -fsSL https://raw.githubusercontent.com/Dexmond-Technologies/heretic-qwen-abliterated-7b/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Dexmond-Technologies/heretic-qwen-abliterated-7b/main/install.sh | bash -s -- --download-model
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_HOME="${HERETIC_ASSISTANT_HOME:-$HOME/.local/share/heretic-assistant}"
-BIN_DIR="${HOME}/.local/bin"
+BIN_DIR="${HERETIC_BIN_DIR:-$HOME/.local/bin}"
 VAULT_DIR="${HERETIC_VAULT_DIR:-$HOME/Documents/Heretic-Qwen-Vault}"
+REPO_URL="${HERETIC_REPO_URL:-https://github.com/Dexmond-Technologies/heretic-qwen-abliterated-7b.git}"
+REPO_REF="${HERETIC_REF:-main}"
 DOWNLOAD_MODEL=0
 
 for arg in "$@"; do
   case "$arg" in
     --download-model) DOWNLOAD_MODEL=1 ;;
     -h|--help)
-      echo "Usage: ./install.sh [--download-model]"
+      echo "Usage: install.sh [--download-model]"
       echo "  --download-model   Also download & SHA-256 verify the 4.36 GiB clean base Q4_K_M GGUF from GitHub Releases."
+      echo ""
+      echo "Environment overrides:"
+      echo "  HERETIC_ASSISTANT_HOME  Install directory (default: ~/.local/share/heretic-assistant)"
+      echo "  HERETIC_BIN_DIR         Launcher directory (default: ~/.local/bin)"
+      echo "  HERETIC_VAULT_DIR       Obsidian vault path (default: ~/Documents/Heretic-Qwen-Vault)"
       exit 0
+      ;;
+    *)
+      echo "Unknown argument: $arg (use --help)" >&2
+      exit 2
       ;;
   esac
 done
+
+command -v python3 >/dev/null 2>&1 || { echo "Error: python3 (>= 3.10) is required." >&2; exit 1; }
+
+# Detect whether running inside a local checkout or piped via curl | bash
+TMP_CLONE=""
+cleanup() {
+  if [ -n "$TMP_CLONE" ] && [ -d "$TMP_CLONE" ]; then
+    rm -rf "$TMP_CLONE"
+  fi
+}
+trap cleanup EXIT
+
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/heretic_cli.py" ] && [ -d "$SCRIPT_DIR/heretic_core" ]; then
+  REPO_DIR="$SCRIPT_DIR"
+else
+  command -v git >/dev/null 2>&1 || { echo "Error: git is required for remote one-line installation." >&2; exit 1; }
+  TMP_CLONE="$(mktemp -d)"
+  echo "Fetching heretic-qwen-abliterated-7b (${REPO_REF})..."
+  git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$TMP_CLONE"
+  REPO_DIR="$TMP_CLONE"
+fi
 
 echo "Installing Heretic Qwen Local AI Assistant..."
 echo "  App Home:  $APP_HOME"

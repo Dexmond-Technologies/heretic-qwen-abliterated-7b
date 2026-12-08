@@ -24,18 +24,23 @@ Built for CPU-only laptops and workstations where low RAM, fast startup, KV pref
 
 ## Quick Start
 
-### 1. Install the CLI, Vault Scaffold & Download Clean Base Model (One Command)
+### 1. One-Line Install (CLI, Vault Scaffold & Clean Base Model)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Dexmond-Technologies/heretic-qwen-abliterated-7b/main/install.sh | bash -s -- --download-model
+```
+
+Or install from a local git clone:
 
 ```bash
 git clone https://github.com/Dexmond-Technologies/heretic-qwen-abliterated-7b.git
 cd heretic-qwen-abliterated-7b
-chmod +x install.sh
 ./install.sh --download-model
 ```
 
 `--download-model` automatically downloads the 3 SHA-256-verified release chunks of `qwen25-coder-7b-heretic-q4_k_m.gguf` (`4.36 GiB`, SHA-256 `61045ad95e885e2a66ef2b7114971eb6e1174c2eb4edff19341e5ce9641939b4`) from GitHub Releases, reassembles the clean base GGUF, verifies its checksum, and removes the temporary chunks.
 
-*(Or run `./install.sh` without `--download-model` if you want to bring your own GGUF or run `tools/download_model.sh` later.)*
+*(Omit `--download-model` if you want to bring your own GGUF or run `~/.local/share/heretic-assistant/tools/download_model.sh` later.)*
 
 Ensure `~/.local/bin` is on your `PATH`.
 
@@ -129,6 +134,45 @@ heretic (global launcher)
       │    ├── dejavu_memory.py Scoped `deja` CLI persistence + task & session ledger
       │    └── context_builder.py Static-prefix KV-cached 7B token budgeting
       └── LocalLlamaRuntime    Ephemeral 127.0.0.1 llama-server (SSE streaming)
+```
+
+---
+
+## Footprint, Usage & Local Benchmarking
+
+### Resource Footprint (`Q4_K_M`, 7B)
+
+| Metric | Value | Notes |
+| :--- | :--- | :--- |
+| **GGUF File Size** | `4.36 GiB` | `qwen25-coder-7b-heretic-q4_k_m.gguf` (SHA-256 `61045ad9...41939b4`) |
+| **Typical Runtime RAM (CPU)** | `~5.0–5.8 GiB` | Includes `Q4_K_M` weights + 4K KV cache (`--parallel 1`); fits on 8–16 GiB laptops |
+| **Network Exposure** | `127.0.0.1` only | Ephemeral local `llama-server` process; zero outbound telemetry |
+| **Python Runtime Dependencies** | `0` | Pure Python 3.10+ standard library for the CLI and memory/vault core |
+
+### Honest Performance Note
+
+Prompt evaluation speed (TTFT) and generation throughput (tok/s) depend heavily on your CPU SIMD extensions (AVX2, AVX-512, NEON/Apple Silicon), RAM channel bandwidth, and whether `llama.cpp` is compiled with `-DGGML_NATIVE=ON` or GPU offload. Rather than citing synthetic marketing numbers from a single machine, measure live throughput directly on your own hardware:
+
+```bash
+# Live TTFT, tok/s, RAM, and context budget stats for one prompt
+heretic qwen --stats --no-history --prompt "Write a Python binary search with type hints and edge-case tests."
+
+# Or benchmark raw llama.cpp throughput on the GGUF directly
+~/.local/share/heretic-assistant/runtime/llama.cpp/build/bin/llama-bench \
+  -m ~/.local/share/heretic-assistant/models/qwen25-coder-7b-heretic-q4_k_m.gguf
+```
+
+### Everyday Usage Patterns
+
+```bash
+# Interactive coding & engineering assistant with Obsidian + persistent memory
+heretic qwen
+
+# One-shot stateless query for shell scripts (skips session history & vault writes)
+heretic qwen --no-history --no-memory --no-knowledge --prompt "Explain TCP TIME_WAIT in 4 bullets."
+
+# Verify runtime binary, GGUF path, vault roots, and secret-blocking guardrails
+heretic qwen --diagnostics
 ```
 
 ---
