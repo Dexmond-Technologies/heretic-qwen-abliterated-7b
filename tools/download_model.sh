@@ -7,6 +7,14 @@ set -euo pipefail
 
 REPO="${HERETIC_GITHUB_REPO:-Dexmond-Technologies/heretic-qwen-abliterated-7b}"
 TAG="${HERETIC_RELEASE_TAG:-v1.0.1}"
+if [[ ! "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || [[ "$REPO" == *".."* ]]; then
+  echo "ERROR: Invalid HERETIC_GITHUB_REPO: $REPO" >&2
+  exit 1
+fi
+if [[ ! "$TAG" =~ ^[A-Za-z0-9_.-]+$ ]] || [[ "$TAG" == *".."* ]]; then
+  echo "ERROR: Invalid HERETIC_RELEASE_TAG: $TAG" >&2
+  exit 1
+fi
 APP_HOME="${HERETIC_ASSISTANT_HOME:-$HOME/.local/share/heretic-assistant}"
 MODEL_DIR="$APP_HOME/models"
 FINAL_FILE="qwen25-coder-7b-heretic-q4_k_m.gguf"
@@ -15,8 +23,8 @@ BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 PARTS=("${FINAL_FILE}.part.aa" "${FINAL_FILE}.part.ab" "${FINAL_FILE}.part.ac")
 
 mkdir -p "$MODEL_DIR"
-TMP_DIR="$MODEL_DIR/.download-tmp"
-mkdir -p "$TMP_DIR"
+TMP_DIR="$(mktemp -d "$MODEL_DIR/.download-tmp.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 if [ -f "$MODEL_DIR/$FINAL_FILE" ]; then
   echo "Found existing $MODEL_DIR/$FINAL_FILE — verifying SHA-256..."
@@ -29,11 +37,11 @@ if [ -f "$MODEL_DIR/$FINAL_FILE" ]; then
 fi
 
 echo "Downloading clean base Heretic Qwen 2.5 Coder 7B (Q4_K_M, 4.36 GiB) from ${REPO} (${TAG})..."
-curl -fL --retry 3 --retry-delay 2 -o "$TMP_DIR/SHA256SUMS.txt" "${BASE_URL}/SHA256SUMS.txt"
+curl --proto '=https' --tlsv1.2 -fL --retry 3 --retry-delay 2 -o "$TMP_DIR/SHA256SUMS.txt" "${BASE_URL}/SHA256SUMS.txt"
 
 for part in "${PARTS[@]}"; do
   echo "  -> Fetching ${part}..."
-  curl -fL -C - --retry 5 --retry-delay 3 --progress-bar \
+  curl --proto '=https' --tlsv1.2 -fL -C - --retry 5 --retry-delay 3 --progress-bar \
     -o "$TMP_DIR/$part" "${BASE_URL}/${part}"
 done
 

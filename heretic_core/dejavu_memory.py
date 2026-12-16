@@ -294,12 +294,14 @@ class DejaVuMemory:
     def live_cli_search(self, query: str, limit: int = 5) -> dict[str, Any]:
         if not self.cli_bin.exists():
             return {"ok": False, "error": "deja CLI binary not found", "hits": []}
+        clean_query = str(query or "").strip()
+        if not clean_query or clean_query.startswith("-"):
+            return {"ok": False, "error": "Invalid search query (leading '-' rejected)", "hits": []}
         try:
             proc = subprocess.run(
                 [
                     str(self.cli_bin),
                     "search",
-                    query,
                     "--harness",
                     self.harness,
                     "--project",
@@ -307,6 +309,8 @@ class DejaVuMemory:
                     "--json",
                     "--limit",
                     str(limit),
+                    "--",
+                    clean_query,
                 ],
                 capture_output=True,
                 text=True,
@@ -434,7 +438,15 @@ class DejaVuMemory:
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.guard.assert_writable_path(self.sessions_jsonl)
 
-        topics = [re.sub(r"\s+", " ", t).strip()[:110] for t in user_turns[:4]]
+        raw_topics = [re.sub(r"\s+", " ", t).strip()[:110] for t in user_turns[:4]]
+        topics = [
+            "[REDACTED_SECRET_TURN]" if self.guard.contains_secret_pattern(t) else t
+            for t in raw_topics
+        ]
+        safe_memories = [
+            m for m in captured_memories[:6]
+            if not self.guard.contains_secret_pattern(str(m))
+        ]
         summary = {
             "session_id": session_id,
             "started_at": started_at,
@@ -442,7 +454,7 @@ class DejaVuMemory:
             "cwd": cwd,
             "turn_count": len(user_turns),
             "topics": topics,
-            "memories_saved": captured_memories[:6],
+            "memories_saved": safe_memories,
             "notes_written": notes_written[:6],
             "open_tasks_count": len(self.open_tasks()),
         }

@@ -166,13 +166,20 @@ class LocalLlamaRuntime:
             except Exception:
                 pass
 
+        class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        local_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
+        self._local_opener = local_opener
+
         deadline = time.monotonic() + 120.0
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:
                 err = (self.proc.stderr.read().decode("utf-8", errors="replace") if self.proc.stderr else "").strip()
                 raise RuntimeError(f"llama-server exited prematurely (code {self.proc.returncode}): {err[-500:]}")
             try:
-                with urllib.request.urlopen(f"{self.base_url}/health", timeout=1.5) as resp:
+                with self._local_opener.open(f"{self.base_url}/health", timeout=1.5) as resp:
                     if resp.status == 200:
                         body = json.loads(resp.read().decode("utf-8"))
                         if body.get("status") == "ok":
@@ -243,7 +250,8 @@ class LocalLlamaRuntime:
         spinner_thread.start()
 
         try:
-            with urllib.request.urlopen(req, timeout=300) as resp:
+            opener = getattr(self, "_local_opener", None) or urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=300) as resp:
                 for raw_line in resp:
                     line = raw_line.decode("utf-8", errors="replace").strip()
                     if not line or not line.startswith("data:"):

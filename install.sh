@@ -122,10 +122,11 @@ tags: [operator, preferences]
 EOF
 fi
 
+CLI_QUOTED="$(printf '%q' "$APP_HOME/heretic_cli.py")"
 cat > "$BIN_DIR/heretic" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-exec python3 "$APP_HOME/heretic_cli.py" "\$@"
+exec python3 $CLI_QUOTED "\$@"
 EOF
 chmod +x "$BIN_DIR/heretic"
 

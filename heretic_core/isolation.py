@@ -41,6 +41,8 @@ DEFAULT_BLOCKED_FILENAMES = (
 
 SECRET_VALUE_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\b(?:sk|rk|whsec|dx)_(?:live|test)_[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bxai-[A-Za-z0-9_-]{16,}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{25,}\b"),
@@ -87,10 +89,11 @@ class IsolationGuard:
         for bad in self.blocked_substrings:
             if bad in low:
                 return True, f"Blocked restricted directory/boundary '{bad}'"
-        name_low = resolved.name.lower()
-        for pat in self.blocked_filenames:
-            if pat in name_low:
-                return True, f"Blocked credential/secret filename pattern '{pat}'"
+        for part in resolved.parts:
+            part_low = part.lower()
+            for pat in self.blocked_filenames:
+                if pat in part_low:
+                    return True, f"Blocked credential/secret path component '{pat}'"
         return False, None
 
     def _is_under(self, resolved: Path, roots: list[Path]) -> bool:
