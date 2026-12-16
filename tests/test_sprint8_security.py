@@ -97,7 +97,7 @@ class HereticSecurityTests(unittest.TestCase):
             }
             guard = IsolationGuard(cfg)
             kb = ObsidianKnowledgeBase(cfg, guard)
-            kb.initialize()
+            kb.connect()
             note = kb.create_or_append_note(
                 folder_key="notes",
                 title="Safe\ninjected: true",

@@ -41,6 +41,8 @@ DEFAULT_BLOCKED_FILENAMES = (
 
 SECRET_VALUE_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\b(?:sk|rk|whsec|dx)_(?:live|test)_[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bxai-[A-Za-z0-9_-]{16,}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{25,}\b"),
