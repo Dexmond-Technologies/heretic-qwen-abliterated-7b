@@ -45,8 +45,14 @@ class ContextBuilder:
     def _load_identity(self) -> str:
         default_id = Path.home() / ".local" / "share" / "heretic-assistant" / "config" / "identity.md"
         path = Path(self.cfg.get("identity_file", str(default_id))).expanduser()
+        guard = getattr(self.memory, "guard", None)
         if path.exists():
-            return path.read_text(encoding="utf-8", errors="replace").strip()
+            if guard is not None:
+                guard.assert_readable_path(path)
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            if guard is not None:
+                guard.assert_safe_memory_text(text)
+            return text
         return (
             "You are Heretic Qwen, an independent local AI assistant running a Heretic-processed "
             "Qwen 2.5 Coder 7B GGUF offline via native llama.cpp. Never fabricate unretrieved facts."

@@ -23,6 +23,27 @@ import torch
 from safetensors.torch import load_file, save_file
 
 
+def validate_shard_paths(base_dir: Path, out_dir: Path, shard_name: str) -> tuple[Path, Path]:
+    name = str(shard_name or "")
+    if (
+        not name
+        or "/" in name
+        or "\\" in name
+        or "\x00" in name
+        or name in (".", "..")
+        or Path(name).name != name
+        or not name.endswith(".safetensors")
+    ):
+        raise ValueError(f"Disallowed safetensors shard filename in weight_map: {shard_name!r}")
+    base_root = base_dir.resolve()
+    out_root = out_dir.resolve()
+    src = (base_root / name).resolve()
+    dst = (out_root / name).resolve()
+    if not src.is_relative_to(base_root) or not dst.is_relative_to(out_root):
+        raise ValueError(f"Shard path escapes model directory: {shard_name!r}")
+    return src, dst
+
+
 def merge_streaming(base_dir: Path, adapter_dir: Path, out_dir: Path) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     adapter_cfg = json.loads((adapter_dir / "adapter_config.json").read_text(encoding="utf-8"))
@@ -55,7 +76,8 @@ def merge_streaming(base_dir: Path, adapter_dir: Path, out_dir: Path) -> dict[st
     proc = psutil.Process()
 
     for s_idx, shard_name in enumerate(shard_names, start=1):
-        tensors = load_file(str(base_dir / shard_name))
+        src_shard, dst_shard = validate_shard_paths(base_dir, out_dir, shard_name)
+        tensors = load_file(str(src_shard))
         out_tensors: dict[str, torch.Tensor] = {}
         for name, weight in tensors.items():
             if name in lora_pairs:
@@ -74,7 +96,7 @@ def merge_streaming(base_dir: Path, adapter_dir: Path, out_dir: Path) -> dict[st
             else:
                 out_tensors[name] = weight
 
-        save_file(out_tensors, str(out_dir / shard_name), metadata={"format": "pt"})
+        save_file(out_tensors, str(dst_shard), metadata={"format": "pt"})
         rss = proc.memory_info().rss / (1024 * 1024)
         peak_rss_mb = max(peak_rss_mb, rss)
         print(f"  [{s_idx}/{len(shard_names)}] Merged {shard_name} | RSS={rss:.0f} MB", flush=True)

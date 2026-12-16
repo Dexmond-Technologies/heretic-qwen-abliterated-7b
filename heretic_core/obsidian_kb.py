@@ -435,19 +435,24 @@ class ObsidianKnowledgeBase:
             with target_path.open("a", encoding="utf-8") as f:
                 f.write(f"\n\n## Update ({now_iso})\n{content.strip()}\n")
         else:
-            tag_list = sorted(set((tags or []) + [folder_key.lower(), "heretic-qwen"]))
+            safe_cat = re.sub(r"[^a-z0-9_-]", "", folder_key.lower()) or "notes"
+            safe_epistemic = re.sub(r"[^a-z0-9_ -]", "", str(epistemic_status or "user-provided").lower()).strip() or "user-provided"
+            raw_tags = (tags or []) + [safe_cat, "heretic-qwen"]
+            tag_list = sorted({re.sub(r"[^a-z0-9_-]", "", str(t).lower()) for t in raw_tags} - {""})
             link_footer = ""
             if links:
-                link_footer = "\n\n## Related\n" + "\n".join(f"- [[{lk}]]" for lk in links) + "\n"
+                safe_links = [re.sub(r"[\r\n\[\]]+", " ", str(lk)).strip() for lk in links if str(lk).strip()]
+                link_footer = "\n\n## Related\n" + "\n".join(f"- [[{lk}]]" for lk in safe_links) + "\n"
+            safe_title = re.sub(r"[\r\n]+", " ", title.strip())
             doc = (
                 f"---\n"
-                f"category: {folder_key.lower()}\n"
-                f"epistemic_status: {epistemic_status}\n"
+                f"category: {safe_cat}\n"
+                f"epistemic_status: {safe_epistemic}\n"
                 f"tags: [{', '.join(tag_list)}]\n"
                 f"created_at: {now_iso}\n"
                 f"updated_at: {date_only}\n"
                 f"---\n"
-                f"# {title.strip()}\n\n"
+                f"# {safe_title}\n\n"
                 f"{content.strip()}\n"
                 f"{link_footer}"
             )

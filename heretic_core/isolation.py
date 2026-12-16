@@ -87,10 +87,11 @@ class IsolationGuard:
         for bad in self.blocked_substrings:
             if bad in low:
                 return True, f"Blocked restricted directory/boundary '{bad}'"
-        name_low = resolved.name.lower()
-        for pat in self.blocked_filenames:
-            if pat in name_low:
-                return True, f"Blocked credential/secret filename pattern '{pat}'"
+        for part in resolved.parts:
+            part_low = part.lower()
+            for pat in self.blocked_filenames:
+                if pat in part_low:
+                    return True, f"Blocked credential/secret path component '{pat}'"
         return False, None
 
     def _is_under(self, resolved: Path, roots: list[Path]) -> bool:
